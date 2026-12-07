@@ -4,21 +4,18 @@
 
 Document a repeatable process for configuring or repairing a Windows development workstation.
 
-The target configuration is:
+The workstation standard requires:
 
-- Windows 11
-- PowerShell 7 as the preferred terminal shell
-- Python Install Manager
-- Python 3.14.6 as the current machine-level Python
-- Working `python`, `py`, and `pip` commands
-- Git and Git LFS
-- GitHub CLI with authenticated repository access
-- A configured Git identity
-- PyCharm
-- Project-specific virtual environments
-- New repositories stored in `C:\Users\<username>\Python-Projects`
+- Windows 11 and PowerShell 7
+- A functional, [supported Python 3 release](https://devguide.python.org/versions/) with `python -m pip` available
+- Git
+- The standard workspace at `$env:USERPROFILE\Development\Personal`
 
-Existing repositories may remain in `PycharmProjects`, `IdeaProjects`, or another location. Do not move active repositories automatically during workstation setup. Repository migration is a separate, deliberate task.
+Each project defines its own Python version requirement. The workstation Python supplies a default for new work. A project can use a different version in its own virtual environment.
+
+Optional tools depend on the workflow. Use Python Install Manager to manage runtimes, Git LFS for repositories that use it, GitHub CLI for `gh` workflows, and PyCharm if it is your editor. Configure Git identity before committing and authenticate to GitHub when the workflow requires it.
+
+Keep existing repositories in their current locations. `Python-Projects` and `PycharmProjects` are legacy locations with no workspace requirement.
 
 ---
 
@@ -56,17 +53,7 @@ Allow 30–60 minutes when installations work normally. PATH repairs, restarts, 
 
 ## Record Existing Repositories
 
-Before installing tools or changing environment variables, identify existing development directories and repositories. Preserve them in place.
-
-Common existing locations include:
-
-```text
-C:\Users\<username>\PycharmProjects
-C:\Users\<username>\IdeaProjects
-C:\Users\<username>\Python-Projects
-```
-
-Do not move an active repository merely to satisfy the new directory standard. Confirm that important work is committed and pushed before any later migration.
+Record the full paths to existing repositories before installing tools or changing the workstation. Keep repositories in place and confirm important work is backed up before any separately planned migration.
 
 ## Observe the Current Commands
 
@@ -75,8 +62,7 @@ Open PowerShell and run:
 ```powershell
 $PSVersionTable.PSVersion
 python --version
-py --version
-pip --version
+python -m pip --version
 git --version
 git lfs version
 gh --version
@@ -100,13 +86,13 @@ Replace `python` with another command such as `py`, `pip`, `git`, `gh`, `pwsh`, 
 Create the directory for new repositories:
 
 ```powershell
-New-Item -ItemType Directory -Path "$env:USERPROFILE\Python-Projects" -Force
+New-Item -ItemType Directory -Path "$env:USERPROFILE\Development\Personal" -Force
 ```
 
 Verify it:
 
 ```powershell
-Test-Path "$env:USERPROFILE\Python-Projects"
+Test-Path -LiteralPath "$env:USERPROFILE\Development\Personal" -PathType Container
 ```
 
 Expected result:
@@ -115,17 +101,30 @@ Expected result:
 True
 ```
 
-New repositories should normally be created or cloned into `Python-Projects`. Existing repositories can continue working from their current locations.
+Create or clone new personal repositories in this workspace.
 
 ---
 
-# Phase 3 - Install and Verify Required Software
+# Phase 3 - Install and Verify Software
 
 Install and verify one tool at a time. Open a fresh terminal after an installation before deciding that its command is unavailable.
 
+## ARM64 and x64
+
+Check the OS architecture and the architecture of the current PowerShell process:
+
+```powershell
+[Runtime.InteropServices.RuntimeInformation]::OSArchitecture
+[Runtime.InteropServices.RuntimeInformation]::ProcessArchitecture
+```
+
+Choose the Windows ARM64 package when the OS reports `Arm64`, or the Windows x64 package when it reports `X64`. Prefer native packages when offered. Check the package architecture when installing PowerShell, Git, or PyCharm manually. Record any project that intentionally uses an emulated x64 process on ARM64. [PowerShell installation](https://learn.microsoft.com/en-us/powershell/scripting/install/install-powershell-on-windows), [PyCharm installation](https://www.jetbrains.com/help/pycharm/installation-guide.html)
+
+The closeout audit ran on an existing Windows 11 ARM64 installation. Fresh installs and x64 execution were unverified during closeout.
+
 ## PowerShell 7
 
-Windows 11 includes Windows PowerShell 5.1, but PowerShell 7 is the preferred development shell.
+Windows 11 includes Windows PowerShell 5.1, but PowerShell 7 is required for the Playbook audit.
 
 Install PowerShell 7 through WinGet:
 
@@ -147,47 +146,34 @@ The executable names are different:
 
 WinGet may report an installed or updated version while the currently open shell still uses its old process and environment. Open a new PowerShell 7 session. If the new version still does not appear, close affected applications and reboot before concluding that the upgrade failed.
 
-## Python Install Manager and Python 3.14.6
+## Python
 
-Use Python Install Manager to manage the machine-level Python installation. Install the current 3.14 runtime with:
+Keep an existing supported Python installation if it meets your needs. To install a runtime with Python Install Manager, first install the manager from the Microsoft Store or Python.org. Open a fresh terminal and list available runtimes. [Python Install Manager documentation](https://docs.python.org/3/using/windows.html#python-install-manager)
 
 ```powershell
-pymanager install 3.14
+pymanager list --online
 ```
 
-After installation, open a fresh terminal and verify:
+Choose a supported release and use its listed tag. For explicit architecture selection, use a listed `-arm64` tag for ARM64 or `-64` tag for x64. Replace the placeholder before running the install command.
 
 ```powershell
+pymanager install <runtime-tag>
+```
+
+For workstation verification, start in a fresh PowerShell 7 terminal without a project environment active:
+
+```powershell
+Get-Command python
 python --version
-py --version
-pip --version
-where.exe python
-where.exe py
-where.exe pip
+python -c "import platform, sys; print(sys.executable); print(platform.machine())"
+python -m pip --version
 ```
 
-The target machine-level version for this setup is Python 3.14.6. The first executable returned by `where.exe` normally wins because Windows searches `PATH` in order.
+Compare the reported version with the [upstream support table](https://devguide.python.org/versions/). Confirm the executable and architecture match your selection. Native Windows Python normally reports `ARM64` or `AMD64` for x64.
 
-WindowsApps and Microsoft Store application aliases may intercept `python`. If the reported version or path is unexpected, inspect both `where.exe python` and `Get-Command python` before changing anything.
+Use `where.exe python` and `Get-Command python` if the interpreter is unexpected. WindowsApps aliases can be working Python Install Manager launchers or Store redirects. Verify what actually runs before editing PATH or app execution aliases.
 
-Machine-level Python and project-level Python are separate concerns:
-
-- The machine-level installation supplies a default Python for new work.
-- Each project should use its own virtual environment and interpreter.
-- An existing project virtual environment may legitimately continue using an older Python.
-- Do not recreate or upgrade an existing virtual environment blindly. First review the project's dependencies, documentation, and compatibility requirements.
-
-Inside a project terminal, identify the exact active interpreter:
-
-```powershell
-python -c "import sys; print(sys.executable)"
-```
-
-A result such as this confirms that the project virtual environment is active:
-
-```text
-<project>\venv\Scripts\python.exe
-```
+Before creating a project environment, read its Python requirement and select a matching interpreter. Follow the [project checklist](PROJECT_CHECKLIST.md) to verify it.
 
 ## Git
 
@@ -205,7 +191,7 @@ git --version
 
 ## Git LFS
 
-Git LFS supports repositories containing large files. Install it when it is missing:
+Git LFS supports repositories containing large files. Install it if a repository uses Git LFS and the command is missing:
 
 ```powershell
 winget install --id GitHub.GitLFS
@@ -225,7 +211,7 @@ git lfs version
 
 ## GitHub CLI
 
-Install GitHub CLI through WinGet:
+Install GitHub CLI through WinGet if you use the documented `gh` workflows:
 
 ```powershell
 winget install --id GitHub.cli
@@ -249,7 +235,7 @@ After GitHub CLI resolves successfully, continue to [GitHub Authentication](#git
 
 ## PyCharm
 
-Install and launch PyCharm. Confirm that it opens successfully before configuring its terminal and project interpreter.
+If you use PyCharm, install and launch it. Confirm that it opens successfully before configuring its terminal and project interpreter.
 
 If the PyCharm command-line launcher has been configured, this command should open the current directory:
 
@@ -391,6 +377,21 @@ Successful output confirms that GitHub CLI can authenticate and read repositorie
 
 # Phase 6 - Configure PyCharm
 
+## ARM64 and x64
+
+Check the OS architecture and the architecture of the current PowerShell process:
+
+```powershell
+[Runtime.InteropServices.RuntimeInformation]::OSArchitecture
+[Runtime.InteropServices.RuntimeInformation]::ProcessArchitecture
+```
+
+Choose the Windows ARM64 package when the OS reports `Arm64`, or the Windows x64 package when it reports `X64`. Prefer native packages when offered. Check the package architecture when installing PowerShell, Git, or PyCharm manually. Record any project that intentionally uses an emulated x64 process on ARM64. [PowerShell installation](https://learn.microsoft.com/en-us/powershell/scripting/install/install-powershell-on-windows), [PyCharm installation](https://www.jetbrains.com/help/pycharm/installation-guide.html)
+
+The closeout audit ran on an existing Windows 11 ARM64 installation. Fresh installs and x64 execution were unverified during closeout.
+
+Apply this phase if you use PyCharm.
+
 ## PowerShell 7 Terminal
 
 In PyCharm, open approximately:
@@ -441,7 +442,7 @@ Configure each project to use its intended virtual environment through PyCharm's
 
 # Phase 7 - Existing Project Smoke Check
 
-Open an existing repository in PyCharm and create a brand-new terminal tab. Run:
+Open a fresh PowerShell 7 terminal in an existing repository. If you use PyCharm, open the terminal inside the IDE. Run:
 
 ```powershell
 $PSVersionTable.PSVersion
@@ -457,20 +458,9 @@ These commands confirm:
 - `sys.executable` — the exact virtual-environment interpreter is known.
 - `git status` — the directory is a healthy Git working tree and its current changes are visible.
 
-An existing project passing this smoke check with an older Python version is acceptable when that is the project's intended environment.
+Compare the active version and executable with the project's documented requirements, then run its documented verification command. For a project-local environment, use the [project audit](WORKSTATION_AUDIT.md#phase-3---project-validation) to check the location and version.
 
-Also verify important tools in the fresh PyCharm terminal:
-
-```powershell
-py --version
-pip --version
-git --version
-git lfs version
-gh --version
-gh auth status
-```
-
-Verify from inside the IDE, not only from a standalone terminal. The two applications may have inherited different environment values.
+If the project uses optional tools, verify them from the same terminal. An IDE can inherit a different environment from a standalone terminal.
 
 ---
 
@@ -509,20 +499,13 @@ Do not restore a PATH backup blindly. Compare it with the current state and pres
 
 # Final Workstation Checklist
 
-- [ ] Windows 11 is current
+- [ ] Windows 11 and the intended system architecture are confirmed
 - [ ] `pwsh` opens PowerShell 7
-- [ ] PyCharm opens new terminals with PowerShell 7
-- [ ] Python Install Manager is operational
-- [ ] Machine-level Python reports 3.14.6
-- [ ] `python`, `py`, and `pip` resolve to intended executables
-- [ ] Git is operational
-- [ ] Git LFS is operational
-- [ ] Git identity is configured
-- [ ] GitHub CLI is operational and authenticated
-- [ ] Repository access succeeds
-- [ ] PyCharm launches successfully
-- [ ] `C:\Users\<username>\Python-Projects` exists for new repositories
-- [ ] Existing repositories remain preserved
-- [ ] An existing project passes the IDE smoke check
+- [ ] Python runs, its release is supported, and `python -m pip` works
+- [ ] Git is operational and Git identity is configured if you commit from this machine
+- [ ] `$env:USERPROFILE\Development\Personal` exists for new personal repositories
+- [ ] Existing repositories remain in place
+- [ ] Optional tools used by your workflows are verified
+- [ ] An existing project passes its documented interpreter and smoke checks
 
 Complete the checklist only from observed command results, not from installer messages or assumptions.

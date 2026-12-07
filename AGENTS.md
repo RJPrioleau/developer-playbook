@@ -6,10 +6,18 @@ The Developer Playbook is a separate, portable repository of reusable commands, 
 
 The Playbook is not an encyclopedia. Add material only when it has solved a real problem, addresses a recurring workflow, or is likely to help the user work more independently. The user has final approval for Playbook additions.
 
+## Maintenance handoff — 2026-12-06
+
+The approved closeout transitions the Developer Playbook to maintenance. Maintain the existing workflows and references as needed. Additional feature development requires separate user approval. Deferred roadmap items are outside the current scope.
+
+- **Approved standards.** Use the personal workspace below for new projects and keep existing repositories in place. Accept a supported, functional Python 3 installation with pip at the workstation level. Each project defines its Python requirement and verifies its intended interpreter. Windows 11, PowerShell 7, and Git are required. Python Install Manager, Git LFS, GitHub CLI, and PyCharm depend on the workflow. Keep local `.idea` metadata out of Git. [Workstation setup](docs/WORKSTATION_SETUP.md), [Project checklist](docs/PROJECT_CHECKLIST.md)
+- **Verified.** The Windows 11 ARM64 audit passed, including a live GitHub CLI repository-list request. Project mode accepted a matching local interpreter and rejected a mismatched version, missing or invalid version rules, and a similarly named sibling interpreter. Required-check failures exited `1`. A warning-only run exited `0`. GitHub access was checked even when the workspace was missing. Template copies matched their sources from a separate checkout with spaces in its path. Internal links, heading anchors, and Git whitespace checks passed. [Audit guide](docs/WORKSTATION_AUDIT.md)
+- **Known limitations and deferred work.** Native x64 execution and fresh installs on either architecture remain unverified. Check upstream Python support manually and use the project's own verification for intentionally external environments. Workstation automation and PyCharm code-folding refinements remain deferred. The user accepted these limitations for maintenance. [Roadmap](ROADMAP.md)
+
 ## Project location standard
 
-Create and clone all future projects under
-`C:\Users\<username>\Python-Projects`. Existing projects must remain in their
+Create and clone new personal projects under
+`$env:USERPROFILE\Development\Personal`. Existing projects must remain in their
 current locations until the user approves a separate, deliberate migration.
 
 ## Read before editing

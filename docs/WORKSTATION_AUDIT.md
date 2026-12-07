@@ -2,12 +2,7 @@
 
 ## Purpose
 
-This audit answers whether a Windows 11 development machine matches the standard in
-[WORKSTATION_SETUP.md](WORKSTATION_SETUP.md). Setup establishes the standard; this audit
-verifies it. Troubleshooting investigates a failed check, and repair deliberately changes the
-machine after the evidence is understood.
-
-The audit and its script are universal. They do not contain workstation-specific rules.
+The script reports local evidence for the [workstation standard](WORKSTATION_SETUP.md) and can compare the active interpreter with a supplied project version requirement. Use the manual checks below to confirm upstream support, editor configuration, and project behavior.
 
 > Never assume a configuration change took effect. Verify it immediately in a fresh session.
 
@@ -20,8 +15,7 @@ Use this repair methodology:
 5. Verify again.
 6. Continue only after the result passes.
 
-The verification script is read-only. It reports evidence and next steps but does not install
-software, change settings, authenticate accounts, edit PATH, or repair failures.
+The script performs read-only checks. It disables Python Install Manager's automatic runtime installation for the interpreter probe and restores the process setting afterward.
 
 ## Run the Audit
 
@@ -31,11 +25,7 @@ Open PowerShell 7 in the Developer Playbook repository and run:
 .\verify-workstation.ps1
 ```
 
-To include an existing project:
-
-```powershell
-.\verify-workstation.ps1 -ProjectPath "C:\Users\<username>\Python-Projects\example-project"
-```
+To check a project-local interpreter and its version, see [Project Validation](#phase-3---project-validation).
 
 PowerShell may block locally downloaded scripts under the current execution policy. Inspect the
 policy before changing anything:
@@ -56,85 +46,50 @@ organization's policy.
 
 ## Result Meanings
 
-- `[PASS]` confirms that a required condition was observed.
-- `[WARN]` identifies a condition that needs review but does not prove the workstation is unusable.
-- `[FAIL]` identifies a missing required tool or a structural problem that prevents the standard
-  from being satisfied.
-- `[INFO]` supplies context without changing the result.
+- `[PASS]` records a condition the script actually observed.
+- `[WARN]` flags evidence that needs review, such as failed access through the optional GitHub CLI or an uncommitted project change.
+- `[FAIL]` means an automated requirement failed or the check could not complete.
+- `[INFO]` reports optional tools, manual checks, and other context.
 
-The overall result is `PASS`, `PASS WITH WARNINGS`, or `FAIL`. Warnings do not cause a failure
-exit code. One or more failures produce a nonzero exit code.
+Exit code `0` means `PASS` or `PASS WITH WARNINGS` for the automated checks. Exit code `1` means `FAIL`. Confirm Python release support and other applicable manual checks separately.
 
 ## Audit Phases
 
 ### Phase 1 - Machine Validation
 
-The script checks:
+The audit requires Windows 11, PowerShell 7, a functional Python 3 interpreter with its `pip` module, and working Git. It reports the OS, PowerShell process, and Python architectures. A fresh standalone terminal without a project environment gives the workstation result. An activated terminal gives evidence about that environment.
 
-- Windows environment and current PowerShell host
-- availability of PowerShell 7 through `pwsh`
-- machine-level Python, the Python launcher, pip, and executable resolution
-- User and Machine PATH integrity
-- Git, Git LFS, global Git identity, GitHub CLI, and GitHub authentication
-- PyCharm installation
-
-Multiple Python installations are reported, not automatically failed. If `python` resolves to a
-WindowsApps alias that cannot report a version, the audit warns about PATH ordering or App
-Execution Alias behavior instead of treating the alias itself as a missing Python installation.
-Inconsistent Python and pip installations, malformed PATH entries, and missing command
-directories receive results appropriate to their impact.
-
-Duplicate PATH entries are warnings. They are cleanup items unless other evidence shows that they
-are changing command resolution. Unmatched quotation marks remain failures because they indicate
-structural PATH corruption.
+The script inspects User and Machine PATH for malformed quotes, duplicate or empty entries, and missing directories. Git LFS, GitHub CLI, and PyCharm are optional. PyCharm detection reports the launcher it found. GitHub CLI authentication and repository listing are checked when `gh` is installed, independently of the workspace check. A successful list request establishes account-level API access. Verify specific repositories or Git transport separately when needed.
 
 ### Phase 2 - Workspace Validation
 
-The script checks that this standard workspace exists and is a directory:
-
-```text
-C:\Users\<username>\Python-Projects
-```
-
-Missing workspace is a warning; a path at that location that is not a directory is a failure.
-Existing repositories elsewhere are not failures. `PycharmProjects`, `IdeaProjects`, and other
-legacy folders may coexist with the standard workspace.
-
-GitHub CLI authentication is evidence of account access, but remote network availability can
-change. A connectivity problem must not be confused with missing Git or a missing GitHub CLI
-installation.
+The standard workspace at `$env:USERPROFILE\Development\Personal` must exist as a directory. Existing repositories can stay elsewhere.
 
 ### Phase 3 - Project Validation
 
-Supply `-ProjectPath` to inspect a project without contacting its remote. The script reports
-whether the path is a Git repository, its current branch, working-tree state, configured remotes,
-common virtual-environment directories, and the active Python executable.
-
-From a newly opened PyCharm terminal inside an existing project, also run:
+Activate the project's intended environment in a fresh PowerShell 7 terminal. From the Playbook root, pass the project root and the version rule from that project's documentation or metadata. This example assumes the project documents Python 3.13, any stable patch release:
 
 ```powershell
-$PSVersionTable.PSVersion
-python --version
-python -c "import sys; print(sys.executable)"
-git status
-git remote -v
+$projectPath = Join-Path $env:USERPROFILE 'Development\Personal\example-project'
+.\verify-workstation.ps1 -ProjectPath $projectPath -PythonVersionPattern '3\.13\.\d+'
+$LASTEXITCODE
 ```
 
-An active project virtual environment may intentionally use an older Python than the machine
-default. That is not automatically a failure. Do not recreate or upgrade an existing virtual
-environment merely to match the machine Python. Evaluate the project's dependency compatibility
-separately.
+`-PythonVersionPattern` matches the entire reported version. For an exact documented version such as 3.13.17, use `'3\.13\.17'`. If a project supports stable releases in both 3.13 and 3.14, use `'3\.(13|14)\.\d+'`. Project mode requires an explicit rule because projects vary. For complex requirements, cross-check the interpreter using the project's own tooling.
+
+Project mode fails if the reported executable path is outside the supplied root or its version fails the supplied rule. It reports Git status and configured remotes without contacting the project's remote. If a project intentionally uses an external environment, verify the path and version using its own workflow. Use workstation mode for the Playbook.
 
 ## Manual Checks
 
-Some checks cannot be proven reliably by a read-only script:
+Complete the applicable checks after the automated audit:
 
+- Compare the reported Python release with the [upstream support table](https://devguide.python.org/versions/) and the architecture with your intended setup.
 - In a **new** PyCharm terminal tab, run `$PSVersionTable.PSVersion` and confirm it is PowerShell
   7. Changing PyCharm's shell setting does not convert an already-open terminal.
 - Open a known project in PyCharm and confirm its intended virtual environment activates.
 - Confirm the project can run its own smoke check or test command.
 - Confirm GitHub access against a repository you are authorized to use when network access is
-  available. The audit deliberately does not clone, fetch, push, or alter a remote.
+  available. Use the configured Git transport when verifying that repository.
 - Review PATH warnings in context. An absent directory can be a harmless remnant of uninstalled
   software, while an unexpected user-profile entry in Machine PATH requires investigation.
 
@@ -174,10 +129,10 @@ Capture the audit without changing its readable console output:
     Tee-Object -FilePath ".\workstation-audit.txt"
 ```
 
-For project mode:
+For project mode, use the project path and version rule from the earlier example:
 
 ```powershell
-.\verify-workstation.ps1 -ProjectPath "C:\Users\<username>\Python-Projects\example-project" *>&1 |
+.\verify-workstation.ps1 -ProjectPath $projectPath -PythonVersionPattern '3\.13\.\d+' *>&1 |
     Tee-Object -FilePath ".\workstation-audit.txt"
 ```
 

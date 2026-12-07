@@ -2,7 +2,7 @@
 
 **Version:** 1.0
 
-Last Updated: 2026-10-22
+Last Updated: 2026-12-06
 
 > **Personal Software Development Command Reference**
 >
@@ -215,7 +215,7 @@ Set-Location "<directory-path>"
 Move to a specific project:
 
 ```powershell
-cd C:\Users\ridin\PycharmProjects\developer-playbook
+cd "$env:USERPROFILE\Development\Personal\expense-tracker"
 ```
 
 Move up one directory:
@@ -338,7 +338,7 @@ Example Output
 ```text
 Path
 ----
-C:\Users\ridin\PycharmProjects\developer-playbook
+C:\Users\<username>\Development\Personal\expense-tracker
 ```
 
 ### 🔍 Breakdown
@@ -451,7 +451,7 @@ Example output:
 ```text
 Path
 ----
-C:\Users\Jaypr\Python-Projects\recipe-dashboard\docs\PRODUCT.md
+C:\Users\<username>\Development\Personal\recipe-dashboard\docs\PRODUCT.md
 ```
 
 Return only the path text:
@@ -559,7 +559,7 @@ Useful for creating project files and directories quickly while remaining at the
 For example, from:
 
 ```text
-PS C:\Users\Jaypr\Python-Projects\recipe-dashboard>
+PS C:\Users\<username>\Development\Personal\recipe-dashboard>
 ```
 
 you can create a file inside `docs` by including `docs` in the path.
@@ -678,7 +678,7 @@ mkdir ".\docs\guides", ".\docs\examples"
 Create a file using an absolute path, regardless of the terminal's current location:
 
 ```powershell
-New-Item -Path "C:\Users\Jaypr\Python-Projects\recipe-dashboard\docs\GLOSSARY.md" -ItemType File
+New-Item -Path "$env:USERPROFILE\Development\Personal\recipe-dashboard\docs\GLOSSARY.md" -ItemType File
 ```
 
 ### 🔍 Breakdown
@@ -711,7 +711,7 @@ Represents the terminal's current directory. For example, `.\docs\GLOSSARY.md` m
 
 **Absolute path**
 
-A complete path beginning with a drive letter, such as `C:\Users\Jaypr\...`. It does not depend on the terminal's current directory.
+A complete path beginning with a drive letter, such as `C:\Users\<username>\...`. It does not depend on the terminal's current directory.
 
 ### ✅ Verification
 
@@ -874,7 +874,7 @@ Remove-Item -LiteralPath ".\draft-one.txt", ".\draft-two.txt"
 Delete a file using its complete path:
 
 ```powershell
-Remove-Item -LiteralPath "C:\Users\Jaypr\Python-Projects\recipe-dashboard\docs\OLD_NOTES.md"
+Remove-Item -LiteralPath "$env:USERPROFILE\Development\Personal\recipe-dashboard\docs\OLD_NOTES.md"
 ```
 
 ### 🔍 Breakdown
@@ -1443,7 +1443,7 @@ pycharm64.exe .
 Open a specific project.
 
 ```powershell
-pycharm64.exe C:\Users\Jaypr\Python-Projects\developer-playbook
+pycharm64.exe "$env:USERPROFILE\Development\Personal\expense-tracker"
 ```
 
 ---

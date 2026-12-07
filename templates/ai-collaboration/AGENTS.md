@@ -11,8 +11,8 @@ Replace every angle-bracket placeholder during project setup. Do not leave unres
 
 ## Project location standard
 
-Create and clone all future projects under
-`C:\Users\<username>\Python-Projects`. Existing projects must remain in their
+Create and clone new personal projects under
+`$env:USERPROFILE\Development\Personal`. Existing projects must remain in their
 current locations until the user approves a separate, deliberate migration.
 
 ## Collaboration context

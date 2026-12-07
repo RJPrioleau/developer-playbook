@@ -66,6 +66,7 @@ does rather than assuming you already know it.
 ### General Pattern
 
 ```powershell
+Set-Location "$env:USERPROFILE\Development\Personal"
 mkdir <project-name>
 cd <project-name>
 ```
@@ -73,8 +74,9 @@ cd <project-name>
 ### Example
 
 ```powershell
-mkdir developer-playbook
-cd developer-playbook
+Set-Location "$env:USERPROFILE\Development\Personal"
+mkdir expense-tracker
+cd expense-tracker
 ```
 
 ### Verification
@@ -83,7 +85,7 @@ cd developer-playbook
 pwd
 ```
 
-Confirm PowerShell is inside the new project directory.
+Confirm PowerShell is inside the new project directory under the standard workspace. If the workspace does not exist, see [workstation setup](WORKSTATION_SETUP.md#phase-2---create-the-standard-workspace).
 
 ### Notes
 
@@ -98,7 +100,7 @@ Confirm PowerShell is inside the new project directory.
 ### Command
 
 ```powershell
-git init
+git init -b main
 ```
 
 ### Verification
@@ -208,6 +210,8 @@ Method 2 was verified while creating the public
 
 - [ ] Virtual environment created
 
+Before creating the environment, record the project's Python version requirement in its README or project metadata. Check the selected interpreter with `python --version`. Select a matching installed interpreter before proceeding.
+
 ### General Pattern
 
 ```powershell
@@ -217,7 +221,7 @@ python -m venv <environment-name>
 ### Recommended Command
 
 ```powershell
-python -m venv venv
+python -m venv .venv
 ```
 
 ### Verification
@@ -225,12 +229,12 @@ python -m venv venv
 Confirm the following folder exists:
 
 ```text
-venv\
+.venv\
 ```
 
 ### Notes
 
-Use `venv` as the standard virtual environment name for all Python projects.
+Use `.venv` for new project-local environments. Keep the configured environment name for an existing project.
 
 ---
 
@@ -241,21 +245,23 @@ Use `venv` as the standard virtual environment name for all Python projects.
 ### Command
 
 ```powershell
-.\venv\Scripts\Activate.ps1
+.\.venv\Scripts\Activate.ps1
 ```
 
 ### Verification
 
-The PowerShell prompt should begin with:
+Run `python --version` and `python -c "import sys; print(sys.executable)"`. Confirm that the version satisfies the project's requirement and that the executable is in the new `.venv` directory before installing dependencies.
+
+The default virtual environment prompt should begin with:
 
 ```text
-(venv)
+(.venv)
 ```
 
 Example:
 
 ```text
-(venv) PS C:\Users\<username>\Python-Projects\<project-name>>
+(.venv) PS C:\Users\<username>\Development\Personal\<project-name>>
 ```
 
 ### Notes
@@ -332,7 +338,7 @@ python -m pip install --upgrade pip
 ### Verification
 
 ```powershell
-pip --version
+python -m pip --version
 ```
 
 ### Notes
@@ -346,13 +352,13 @@ pip --version
 ### General Pattern
 
 ```powershell
-pip install <package-name>
+python -m pip install <package-name>
 ```
 
 ### Example
 
 ```powershell
-pip install pandas flask requests
+python -m pip install pandas flask requests
 ```
 
 ### Notes
@@ -368,7 +374,7 @@ Install only the packages currently required by the project.
 ### Command
 
 ```powershell
-pip freeze > requirements.txt
+python -m pip freeze | Set-Content -Encoding utf8 requirements.txt
 ```
 
 ### Verification
@@ -383,7 +389,7 @@ Confirm installed package names and versions are listed.
 
 Commit `requirements.txt`.
 
-Do **not** commit the `venv` directory.
+Keep the virtual environment directory out of Git.
 
 The virtual environment is disposable.
 
@@ -392,6 +398,10 @@ The virtual environment is disposable.
 ---
 
 # Phase 6 - Create Project Documentation
+
+After creating each file, copy in the corresponding [README](../templates/README_TEMPLATE.md),
+[roadmap](../templates/ROADMAP_TEMPLATE.md), or [changelog](../templates/CHANGELOG_TEMPLATE.md) template. Replace
+placeholders with project details and remove sections that do not apply.
 
 ## Create README
 
@@ -425,7 +435,7 @@ New-Item CHANGELOG.md
 
 ## Add AI Collaboration Files
 
-- [ ] Developer Playbook synchronized
+- [ ] Developer Playbook checkout located and templates verified
 - [ ] `AGENTS.md` copied to the project root
 - [ ] `COLLABORATION.md` copied to the project's `docs` directory
 - [ ] Project placeholders replaced
@@ -434,16 +444,7 @@ New-Item CHANGELOG.md
 These files preserve the established AI collaboration, teaching, machine-switch, and session-handoff workflows in every
 new project.
 
-Run the following commands from the **new project's root directory**. This procedure assumes the new project and
-`developer-playbook` are sibling directories inside the same `PycharmProjects` directory.
-
-Expected starting layout:
-
-```text
-PycharmProjects/
-├── developer-playbook/
-└── <project-name>/       <- PowerShell must be here
-```
+Run these commands from the **new project's root directory**. The Playbook can be in any directory.
 
 ### Step 1 - Confirm the Current Directory
 
@@ -451,36 +452,19 @@ PycharmProjects/
 Get-Location
 ```
 
-Confirm the displayed path ends with the new project's directory name. Do not run the copy commands from inside
-`developer-playbook`.
+Confirm the displayed path is the new project's root.
 
-### Step 2 - Locate and Synchronize the Developer Playbook
+### Step 2 - Locate the Developer Playbook
 
-```powershell
-$playbookRoot = (Resolve-Path '..\developer-playbook').Path
-git -C $playbookRoot pull
-```
-
-What these commands do:
-
-- `Resolve-Path` finds the full path to the sibling `developer-playbook` repository.
-- `.Path` stores that path as plain text in `$playbookRoot`.
-- `git -C $playbookRoot pull` updates the Playbook before its templates are copied.
-
-Expected Git result:
-
-```text
-Already up to date.
-```
-
-If `Resolve-Path` reports that the path does not exist, the repositories are not siblings. Set the path explicitly
-instead:
+Find the root of your existing Playbook checkout. If needed, open a terminal in the Playbook and run `Get-Location` there, then return to the new project's terminal.
 
 ```powershell
-$playbookRoot = 'C:\Users\<username>\PycharmProjects\developer-playbook'
+$playbookRoot = (Resolve-Path -LiteralPath (Read-Host 'Full path to the Developer Playbook checkout') -ErrorAction Stop).Path
+$sourceTemplates = Join-Path $playbookRoot 'templates\ai-collaboration'
+Get-Item -LiteralPath (Join-Path $sourceTemplates 'AGENTS.md'), (Join-Path $sourceTemplates 'COLLABORATION.md') -ErrorAction Stop
 ```
 
-Replace `<username>` with the Windows account-directory name shown in `Get-Location`.
+Both template files should be listed. If either lookup fails, correct the checkout path before continuing. To update the Playbook first, inspect its Git status and synchronize that checkout separately.
 
 ### Step 3 - Confirm the Destination Files Do Not Already Exist
 
@@ -510,15 +494,15 @@ directory.
 ### Step 5 - Copy Both Templates
 
 ```powershell
-Copy-Item -LiteralPath (Join-Path $playbookRoot 'templates\ai-collaboration\AGENTS.md') -Destination '.\AGENTS.md'
-Copy-Item -LiteralPath (Join-Path $playbookRoot 'templates\ai-collaboration\COLLABORATION.md') -Destination '.\docs\COLLABORATION.md'
+Copy-Item -LiteralPath (Join-Path $sourceTemplates 'AGENTS.md') -Destination '.\AGENTS.md'
+Copy-Item -LiteralPath (Join-Path $sourceTemplates 'COLLABORATION.md') -Destination '.\docs\COLLABORATION.md'
 ```
 
 #### Verify Copy Integrity
 
 ```powershell
-Get-FileHash -LiteralPath (Join-Path $playbookRoot 'templates\ai-collaboration\AGENTS.md'), '.\AGENTS.md'
-Get-FileHash -LiteralPath (Join-Path $playbookRoot 'templates\ai-collaboration\COLLABORATION.md'), '.\docs\COLLABORATION.md'
+Get-FileHash -LiteralPath (Join-Path $sourceTemplates 'AGENTS.md'), '.\AGENTS.md'
+Get-FileHash -LiteralPath (Join-Path $sourceTemplates 'COLLABORATION.md'), '.\docs\COLLABORATION.md'
 ```
 
 Each source-and-destination pair must report the same SHA-256 hash. Matching hashes prove that the intended template was
@@ -598,7 +582,7 @@ documentation links, and project-specific instructions are accurate.
 ├── docs/
 │   └── COLLABORATION.md
 ├── tests/
-└── venv/
+└── .venv/
 ```
 
 ### Notes
@@ -664,14 +648,14 @@ other locations should remain where they are until a separate migration is
 planned.
 
 ```powershell
-Set-Location "$env:USERPROFILE\Python-Projects"
+Set-Location "$env:USERPROFILE\Development\Personal"
 Get-Location
 ```
 
 Expected location:
 
 ```text
-C:\Users\<username>\Python-Projects
+C:\Users\<username>\Development\Personal
 ```
 
 ## Step 2 - Verify GitHub Access
@@ -784,8 +768,10 @@ python -c "import sys; print(sys.executable)"
 Expected pattern:
 
 ```text
-C:\Users\<username>\Python-Projects\<repository-name>\.venv\Scripts\python.exe
+C:\Users\<username>\Development\Personal\<repository-name>\.venv\Scripts\python.exe
 ```
+
+Confirm that this interpreter also reports a version allowed by the project using `python --version` before installing dependencies.
 
 ## Step 8 - Install Recorded Dependencies
 
@@ -823,29 +809,22 @@ git status
 The working tree should remain clean unless the repository documents an
 intentional setup change.
 
-## Step 10 - Open the Project in PyCharm
+## Step 10 - Verify in the Editor
 
-From the repository root:
+If you use PyCharm, open the repository through `File > Open`, or run `pycharm64.exe .` from the repository root if the launcher is on PATH.
 
-```powershell
-pycharm64.exe .
-```
-
-Allow PyCharm to finish indexing. Open a **new** PyCharm terminal tab and
-verify its interpreter:
+Open a **new** terminal tab in your editor and verify its interpreter:
 
 ```powershell
 python --version
 python -c "import sys; print(sys.executable)"
 ```
 
-The executable must point to the repository's `.venv`. A terminal tab that was
-already open before interpreter configuration may retain the old environment;
-open a new tab before troubleshooting.
+Confirm the executable points to the documented environment and that its version satisfies the project's Python requirement. Open a fresh tab after configuring the interpreter. For automated verification of a project-local environment, see the [project audit](WORKSTATION_AUDIT.md#phase-3---project-validation).
 
 ## Completion Checklist
 
-- [ ] Repository was cloned under `Python-Projects`
+- [ ] Repository was cloned under the standard personal workspace
 - [ ] GitHub authentication and repository access succeeded
 - [ ] Destination was checked before cloning
 - [ ] Repository instructions were read
@@ -854,8 +833,7 @@ open a new tab before troubleshooting.
 - [ ] Recorded dependencies installed successfully
 - [ ] Project-specific verification passed
 - [ ] Git working tree remained clean
-- [ ] PyCharm opened the repository
-- [ ] A fresh PyCharm terminal used the project virtual environment
+- [ ] A fresh editor terminal used the intended project interpreter, if applicable
 
 ---
 
